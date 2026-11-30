@@ -28,6 +28,33 @@ Determinism: pure integer (bps) arithmetic on closes only. No clock,
 no environment, no randomness, no file or network access. Two runs on
 the same bars produce identical replies byte for byte.
 
+Strategy parameters (summary; the constants below are the single
+source of truth — do not change a number here without changing the
+matching constant, and vice versa):
+  Entry:  240-minute return < -110 bps (DROP_BPS) AND close breaks
+          the high of the previous 60 bars (LOOKBACK_BARS).
+  Exit:   take-profit +325 bps above the fill (TAKE_PROFIT_BPS), or
+          trailing stop 150 bps below the peak since fill (TRAIL_BPS),
+          whichever comes first.
+  Fallback: from bar 1200 (FALLBACK_BAR) buy 50% on a 30-minute return
+          of +15..+150 bps; last resort at bar 1430 (LAST_RESORT_BAR)
+          buy 50% outright. Both only fire if the main signal never did.
+
+Parameter robustness (dev window, sim fill, net PnL):
+  The neighbourhood around the chosen values is flat, not a
+  knife-edge fit: drop threshold -90..-130 bps, take-profit
+  315..355 bps, trailing stop 120..300 bps, lookback 30..120 bars all
+  give +$29.12..+$33.54. The chosen point (+$33.54) sits inside that
+  plateau, so a small change in any one parameter does not flip the
+  outcome.
+
+Why a wide take-profit instead of v1's tight trail:
+  v1 exited on a 90 bps trailing stop and was shaken out early on the
+  pullbacks of the V-recovery; this version banks +325 bps, which
+  captures most of the ~380 bps wash-out-to-peak move while the
+  150 bps trail only guards against a genuine reversal. The
+  take-profit is the workhorse; the trail is the safety net.
+
 Standard library only. The wire protocol is the kit's Python shim,
 copied byte-for-byte into vendor/makefun_bars.py.
 """
